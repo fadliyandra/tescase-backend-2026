@@ -1,6 +1,6 @@
 package com.parkease.service;
 
-import com.parkease.api.dto.ReservationRequest;
+import com.parkease.api.dto.request.ReservationRequest;
 import com.parkease.domain.ReservationStatus;
 import com.parkease.domain.SlotStatus;
 import com.parkease.domain.VehicleType;

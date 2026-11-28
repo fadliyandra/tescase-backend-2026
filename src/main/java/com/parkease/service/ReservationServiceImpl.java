@@ -1,6 +1,6 @@
 package com.parkease.service;
 
-import com.parkease.api.dto.ReservationRequest;
+import com.parkease.api.dto.request.ReservationRequest;
 import com.parkease.domain.DomainGuard;
 import com.parkease.domain.ReservationStatus;
 import com.parkease.domain.SlotStatus;
@@ -20,7 +20,6 @@ import com.parkease.repository.ParkingLotRepository;
 import com.parkease.repository.ParkingSlotRepository;
 import com.parkease.repository.RateCardRepository;
 import com.parkease.repository.ReservationRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -94,6 +93,53 @@ public class ReservationServiceImpl implements ReservationService{
         }
 
         return findFirstFreeSlot(lotId, vehicleType, startTime, endTime);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ParkingSlot> findAvailableSlots(
+            String lotId,
+            VehicleType vehicleType,
+            LocalDateTime startTime,
+            LocalDateTime endTime
+    ) {
+        DomainGuard.requireValidLotId(lotId);
+        if (vehicleType == null) {
+            throw new IllegalArgumentException("vehicleType must not be null");
+        }
+        DomainGuard.requireValidTimeWindow(startTime, endTime);
+
+        ParkingLot lot = getLotOrThrow(lotId);
+        if (!isWithinOperatingHoursList(lot.getOperatingHours(), startTime, endTime)) {
+            return List.of();
+        }
+
+        return slotRepository.findCandidateSlotsOrdered(lotId, vehicleType, SlotStatus.MAINTENANCE)
+                .stream()
+                .filter(slot -> reservationRepository.findOverlappingReservations(
+                        lotId,
+                        slot.getSlotId(),
+                        BLOCKING_STATUSES,
+                        startTime,
+                        endTime
+                ).isEmpty())
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int getSlotFloorLevel(String lotId, String slotId) {
+        return getSlotOrThrow(lotId, slotId).getFloorLevel();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ParkingInvoice getInvoiceByReservationId(String reservationId) {
+        DomainGuard.requireNonBlank(reservationId, "reservationId");
+        return invoiceRepository.findByReservationId(reservationId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Invoice not found for reservationId: " + reservationId
+                ));
     }
 
     @Override

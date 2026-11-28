@@ -1,4 +1,4 @@
-package com.parkease.api.dto;
+package com.parkease.api.dto.request;
 
 import com.parkease.domain.VehicleType;
 import jakarta.validation.constraints.NotBlank;

@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: parkease-db
+    environment:
+      POSTGRES_DB: parkease
+      POSTGRES_USER: parkease
+      POSTGRES_PASSWORD: parkease_password
+      TZ: Asia/Jakarta
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parkease -d parkease"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  parkease-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: parkease-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/parkease
+      SPRING_DATASOURCE_USERNAME: parkease
+      SPRING_DATASOURCE_PASSWORD: parkease_password
+      TZ: Asia/Jakarta
+      JAVA_OPTS: "-Xms256m -Xmx512m -Duser.timezone=Asia/Jakarta"
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:8080/api/v1/lots/LOT-JKT01/availability?vehicleType=CAR&startTime=2026-11-29T09:00:00&endTime=2026-11-29T11:00:00' > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    restart: unless-stopped
+
+volumes:
+  pgdata:

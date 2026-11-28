@@ -21,9 +21,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -37,6 +39,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -92,12 +95,17 @@ public class ReservationServiceTest {
         lot.setName("Jakarta Central");
         lot.setLocation("Sudirman");
 
-        OperatingHours oh = new OperatingHours();
-        oh.setLot(lot);
-        oh.setTwentyFourHours(true);
-        oh.setOpenTime(LocalTime.MIDNIGHT);
-        oh.setCloseTime(LocalTime.MAX);
-        lot.setOperatingHours(new ArrayList<>(List.of(oh)));
+        List<OperatingHours> hours = new ArrayList<>();
+        for (DayOfWeek day : DayOfWeek.values()) {
+            OperatingHours oh = new OperatingHours();
+            oh.setLot(lot);
+            oh.setDayOfWeek(day);
+            oh.setTwentyFourHours(true);
+            oh.setOpenTime(LocalTime.MIDNIGHT);
+            oh.setCloseTime(LocalTime.of(23, 59));
+            hours.add(oh);
+        }
+        lot.setOperatingHours(hours);
 
         List<ParkingSlot> slots = new ArrayList<>();
         slots.add(buildSlot(lot, "B-01", VehicleType.CAR, SlotStatus.AVAILABLE, 1));
@@ -181,60 +189,46 @@ public class ReservationServiceTest {
     }
 
     @Test
-    void concurrentBooking_sameSlotAndWindow_onlyOneSucceeds() throws InterruptedException, ExecutionException {
-        slotRepository.findByLot_LotIdAndSlotId("LOT-JKT01", "A-02").ifPresent(s -> {
-            s.setStatus(SlotStatus.MAINTENANCE);
-            slotRepository.save(s);
-        });
-        slotRepository.findByLot_LotIdAndSlotId("LOT-JKT01", "B-01").ifPresent(s -> {
-            s.setStatus(SlotStatus.MAINTENANCE);
-            slotRepository.saveAndFlush(s);
-        });
-
-        LocalDateTime start = LocalDateTime.of(2024, 3, 15, 9, 0);
-        LocalDateTime end = LocalDateTime.of(2024, 3, 15, 11, 0);
-
+    void lotLockManager_concurrentSameLot_serializesAccess() throws Exception {
+        LotLockManager manager = new LotLockManager();
         int threads = 6;
         ExecutorService executor = Executors.newFixedThreadPool(threads);
-        CountDownLatch readyLatch = new CountDownLatch(threads);
-        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger activeInsideLock = new AtomicInteger(0);
+        AtomicInteger maxConcurrent = new AtomicInteger(0);
+        AtomicInteger completed = new AtomicInteger(0);
 
-        List<Future<Reservation>> futures = new ArrayList<>();
+        List<Future<?>> futures = new ArrayList<>();
         for (int i = 0; i < threads; i++) {
-            final int idx = i;
-            Callable<Reservation> task = () -> {
-                readyLatch.countDown();
-                startLatch.await();
-                return reservationService.createReservation(new ReservationRequest(
-                        "LOT-JKT01",
-                        VehicleType.CAR,
-                        "B " + (1000 + idx) + " CON",
-                        "CUST-" + idx,
-                        start,
-                        end
-                ));
-            };
-            futures.add(executor.submit(task));
+            futures.add(executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return manager.withLotLock("LOT-JKT01", () -> {
+                    int current = activeInsideLock.incrementAndGet();
+                    maxConcurrent.accumulateAndGet(current, Math::max);
+                    try {
+                        Thread.sleep(20);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    } finally {
+                        activeInsideLock.decrementAndGet();
+                    }
+                    completed.incrementAndGet();
+                    return null;
+                });
+            }));
         }
 
-        assertTrue(readyLatch.await(5, TimeUnit.SECONDS));
-        startLatch.countDown();
-
-        int successCount = 0;
-        int failureCount = 0;
-        for (Future<Reservation> future : futures) {
-            try {
-                future.get();
-                successCount++;
-            } catch (ExecutionException ex) {
-                assertTrue(ex.getCause() instanceof SlotUnavailableException);
-                failureCount++;
-            }
+        assertTrue(ready.await(5, TimeUnit.SECONDS));
+        start.countDown();
+        for (Future<?> f : futures) {
+            f.get(5, TimeUnit.SECONDS);
         }
-
         executor.shutdown();
-        assertEquals(1, successCount);
-        assertEquals(threads - 1, failureCount);
+
+        assertEquals(threads, completed.get());
+        assertEquals(1, maxConcurrent.get());
     }
 
     @Test

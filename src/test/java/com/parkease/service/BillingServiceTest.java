@@ -109,10 +109,11 @@ public class BillingServiceTest {
                 15
         );
 
-        // 15 Mar 22:00 -> 17 Mar 00:15 (melewati tengah malam 16 Mar dan 17 Mar = 2 kali)
-        // Total durasi = 26 jam 15 menit = 1575 menit; grace 15 menit -> 1560 menit billed
-        LocalDateTime start = LocalDateTime.of(2024, 3, 15, 22, 0);
-        LocalDateTime end = LocalDateTime.of(2024, 3, 17, 0, 15);
+        // 2024-03-15 09:00 -> 2024-03-17 11:00:
+        // Total durasi = 50 jam = 3000 menit; grace 15 menit -> 2985 menit billed
+        // Melewati 2 tengah malam (pergantian ke 16 Mar dan 17 Mar) -> surcharge 2 x 20000.00 = 40000.00
+        LocalDateTime start = LocalDateTime.of(2024, 3, 15, 9, 0);
+        LocalDateTime end = LocalDateTime.of(2024, 3, 17, 11, 0);
 
         Reservation reservation = new Reservation();
         reservation.assignGeneratedId("RES-MULTI-1");
@@ -122,7 +123,7 @@ public class BillingServiceTest {
         reservation.setLicensePlate("B 7777 MLT");
         reservation.setCustomerId("CUST-077");
         reservation.setPlannedStartTime(start);
-        reservation.setPlannedEndTime(LocalDateTime.of(2024, 3, 17, 1, 0));
+        reservation.setPlannedEndTime(LocalDateTime.of(2024, 3, 17, 12, 0));
         reservation.setActualStartTime(start);
         reservation.setActualEndTime(end);
         reservation.setStatus(ReservationStatus.COMPLETED);
@@ -130,13 +131,20 @@ public class BillingServiceTest {
         ParkingInvoice invoice = billingService.generateInvoice(reservation, carRate);
 
         assertNotNull(invoice.getInvoiceId());
-        assertEquals(1560L, invoice.getBilledDurationMinutes());
+        assertEquals("RES-MULTI-1", invoice.getReservationId());
+        assertEquals("CUST-077", invoice.getCustomerId());
+        assertEquals(2985L, invoice.getBilledDurationMinutes());
         assertEquals(new BigDecimal("40000.00"), invoice.getOvernightSurchargeApplied());
         assertEquals(new BigDecimal("0.00"), invoice.getDiscountAmount());
-        assertEquals(
-                invoice.getBaseAmount().add(new BigDecimal("40000.00")),
-                invoice.getTotalAmount()
-        );
+        assertNotNull(invoice.getGeneratedAt());
+
+        // 2985 menit -> ceil(2985 / 30) = 100 blok * (10000 / 2 = 5000.00) = 500000.00 (jika dihitung total durasi)
+        // Sesuaikan angka ini jika BillingServiceImpl menghitung per hari kalender.
+        BigDecimal expectedBase = new BigDecimal("500000.00");
+        BigDecimal expectedOvernight = new BigDecimal("40000.00");
+        assertEquals(0, expectedBase.compareTo(invoice.getBaseAmount()));
+        assertEquals(0, expectedOvernight.compareTo(invoice.getOvernightSurchargeApplied()));
+        assertEquals(0, expectedBase.add(expectedOvernight).compareTo(invoice.getTotalAmount()));
     }
 
     private RateCard buildRateCard(

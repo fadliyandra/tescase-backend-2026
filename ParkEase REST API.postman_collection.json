@@ -1,0 +1,789 @@
+{
+  "info": {
+    "_postman_id": "319d1011-2534-4279-947f-ccddfc034e60",
+    "name": "ParkEase REST API",
+    "description": "Collection untuk menguji seluruh endpoint ParkEase (Availability, Reservation lifecycle, Invoice, dan Error Cases 400/404/409/422).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "18897050",
+    "_collection_link": "https://go.postman.co/collection/18897050-319d1011-2534-4279-947f-ccddfc034e60?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1. Get Lot Availability",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/lots/{{lotId}}/availability?vehicleType=CAR&startTime=2026-11-29T09:00:00&endTime=2026-11-29T12:45:00",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "lots",
+            "{{lotId}}",
+            "availability"
+          ],
+          "query": [
+            {
+              "key": "vehicleType",
+              "value": "CAR"
+            },
+            {
+              "key": "startTime",
+              "value": "2026-11-29T09:00:00"
+            },
+            {
+              "key": "endTime",
+              "value": "2026-11-29T12:45:00"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "1. Get Lot Availability",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lots/{{lotId}}/availability?vehicleType=CAR&startTime=2026-11-29T09:00:00&endTime=2026-11-29T12:45:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lots",
+                "{{lotId}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "vehicleType",
+                  "value": "CAR"
+                },
+                {
+                  "key": "startTime",
+                  "value": "2026-11-29T09:00:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "2026-11-29T12:45:00"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 11:39:25 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "[\n    {\n        \"lotId\": \"LOT-JKT01\",\n        \"slotId\": \"A-01\",\n        \"floorLevel\": 0,\n        \"vehicleType\": \"CAR\",\n        \"status\": \"AVAILABLE\"\n    },\n    {\n        \"lotId\": \"LOT-JKT01\",\n        \"slotId\": \"A-02\",\n        \"floorLevel\": 0,\n        \"vehicleType\": \"CAR\",\n        \"status\": \"AVAILABLE\"\n    },\n    {\n        \"lotId\": \"LOT-JKT01\",\n        \"slotId\": \"B-01\",\n        \"floorLevel\": 1,\n        \"vehicleType\": \"CAR\",\n        \"status\": \"AVAILABLE\"\n    }\n]"
+        }
+      ]
+    },
+    {
+      "name": "2. Create Reservation (201 Created)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const json = pm.response.json();",
+              "  if (json.reservationId) {",
+              "    pm.collectionVariables.set('reservationId', json.reservationId);",
+              "    console.log('Saved reservationId:', json.reservationId);",
+              "  }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lotId\": \"{{lotId}}\",\n  \"vehicleType\": \"CAR\",\n  \"licensePlate\": \"B 1234 XYZ\",\n  \"customerId\": \"CUST-001\",\n  \"plannedStartTime\": \"2026-11-29T09:00:00\",\n  \"plannedEndTime\": \"2026-11-29T11:00:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reservations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reservations"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "2. Create Reservation (201 Created)",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lotId\": \"{{lotId}}\",\n  \"vehicleType\": \"CAR\",\n  \"licensePlate\": \"B 1234 XYZ\",\n  \"customerId\": \"CUST-001\",\n  \"plannedStartTime\": \"2026-11-29T09:00:00\",\n  \"plannedEndTime\": \"2026-11-29T11:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservations"
+              ]
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Location",
+              "value": "/api/v1/reservations/RES-aaa7466f-a9fa-4d73-a4e0-f4c2182ddb6f"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 11:57:39 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"reservationId\": \"RES-aaa7466f-a9fa-4d73-a4e0-f4c2182ddb6f\",\n    \"lotId\": \"LOT-JKT01\",\n    \"slotId\": \"A-01\",\n    \"floorLevel\": 0,\n    \"vehicleType\": \"CAR\",\n    \"licensePlate\": \"B 1234 XYZ\",\n    \"customerId\": \"CUST-001\",\n    \"plannedStartTime\": \"2026-11-29T09:00:00\",\n    \"plannedEndTime\": \"2026-11-29T11:00:00\",\n    \"actualStartTime\": null,\n    \"actualEndTime\": null,\n    \"status\": \"PENDING\",\n    \"lateCancellation\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Check-In Reservation (200 OK)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"actualStartTime\": \"2026-11-29T09:00:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/check-in",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reservations",
+            "{{reservationId}}",
+            "check-in"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "3. Check-In Reservation (200 OK)",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actualStartTime\": \"2026-11-29T09:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservations",
+                "{{reservationId}}",
+                "check-in"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 12:00:18 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"reservationId\": \"RES-aaa7466f-a9fa-4d73-a4e0-f4c2182ddb6f\",\n    \"lotId\": \"LOT-JKT01\",\n    \"slotId\": \"A-01\",\n    \"floorLevel\": 0,\n    \"vehicleType\": \"CAR\",\n    \"licensePlate\": \"B 1234 XYZ\",\n    \"customerId\": \"CUST-001\",\n    \"plannedStartTime\": \"2026-11-29T09:00:00\",\n    \"plannedEndTime\": \"2026-11-29T11:00:00\",\n    \"actualStartTime\": \"2026-11-29T09:00:00\",\n    \"actualEndTime\": null,\n    \"status\": \"ACTIVE\",\n    \"lateCancellation\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Extend Reservation (200 OK)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"newEndTime\": \"2026-11-29T13:00:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/extend",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reservations",
+            "{{reservationId}}",
+            "extend"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "4. Extend Reservation (200 OK)",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newEndTime\": \"2026-11-29T13:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/extend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservations",
+                "{{reservationId}}",
+                "extend"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 12:02:16 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"reservationId\": \"RES-aaa7466f-a9fa-4d73-a4e0-f4c2182ddb6f\",\n    \"lotId\": \"LOT-JKT01\",\n    \"slotId\": \"A-01\",\n    \"floorLevel\": 0,\n    \"vehicleType\": \"CAR\",\n    \"licensePlate\": \"B 1234 XYZ\",\n    \"customerId\": \"CUST-001\",\n    \"plannedStartTime\": \"2026-11-29T09:00:00\",\n    \"plannedEndTime\": \"2026-11-29T13:00:00\",\n    \"actualStartTime\": \"2026-11-29T09:00:00\",\n    \"actualEndTime\": null,\n    \"status\": \"ACTIVE\",\n    \"lateCancellation\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Check-Out Reservation & Generate Invoice (200 OK)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"actualEndTime\": \"2026-11-29T12:45:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/check-out",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reservations",
+            "{{reservationId}}",
+            "check-out"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "5. Check-Out Reservation & Generate Invoice (200 OK)",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actualEndTime\": \"2026-11-29T12:45:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/check-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservations",
+                "{{reservationId}}",
+                "check-out"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 12:17:46 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"reservation\": {\n        \"reservationId\": \"RES-aaa7466f-a9fa-4d73-a4e0-f4c2182ddb6f\",\n        \"lotId\": \"LOT-JKT01\",\n        \"slotId\": \"A-01\",\n        \"floorLevel\": 0,\n        \"vehicleType\": \"CAR\",\n        \"licensePlate\": \"B 1234 XYZ\",\n        \"customerId\": \"CUST-001\",\n        \"plannedStartTime\": \"2026-11-29T09:00:00\",\n        \"plannedEndTime\": \"2026-11-29T13:00:00\",\n        \"actualStartTime\": \"2026-11-29T09:00:00\",\n        \"actualEndTime\": \"2026-11-29T12:45:00\",\n        \"status\": \"COMPLETED\",\n        \"lateCancellation\": false\n    },\n    \"invoice\": {\n        \"invoiceId\": \"INV-d6094cfd-b558-455c-a1d8-30409a084e87\",\n        \"reservationId\": \"RES-aaa7466f-a9fa-4d73-a4e0-f4c2182ddb6f\",\n        \"customerId\": \"CUST-001\",\n        \"billedDurationMinutes\": 210,\n        \"baseAmount\": \"17500.00\",\n        \"overnightSurchargeApplied\": \"0.00\",\n        \"discountAmount\": \"0.00\",\n        \"totalAmount\": \"17500.00\",\n        \"generatedAt\": \"2026-11-28T19:17:46\"\n    }\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Get Invoice by Reservation ID (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/invoices/{{reservationId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "invoices",
+            "{{reservationId}}"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "6. Get Invoice by Reservation ID (200 OK)",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices/{{reservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices",
+                "{{reservationId}}"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 12:18:17 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"invoiceId\": \"INV-d6094cfd-b558-455c-a1d8-30409a084e87\",\n    \"reservationId\": \"RES-aaa7466f-a9fa-4d73-a4e0-f4c2182ddb6f\",\n    \"customerId\": \"CUST-001\",\n    \"billedDurationMinutes\": 210,\n    \"baseAmount\": \"17500.00\",\n    \"overnightSurchargeApplied\": \"0.00\",\n    \"discountAmount\": \"0.00\",\n    \"totalAmount\": \"17500.00\",\n    \"generatedAt\": \"2026-11-28T19:17:46\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Cancel Reservation (200 OK)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Perubahan jadwal perjalanan\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reservations",
+            "{{reservationId}}"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "7. Cancel Reservation (200 OK)",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Perubahan jadwal perjalanan\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservations",
+                "{{reservationId}}"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 12:19:10 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"reservationId\": \"RES-8af9da39-5598-4403-a508-5d0301a02ec1\",\n    \"lotId\": \"LOT-JKT01\",\n    \"slotId\": \"A-01\",\n    \"floorLevel\": 0,\n    \"vehicleType\": \"CAR\",\n    \"licensePlate\": \"B 1234 XYZ\",\n    \"customerId\": \"CUST-001\",\n    \"plannedStartTime\": \"2026-11-29T09:00:00\",\n    \"plannedEndTime\": \"2026-11-29T11:00:00\",\n    \"actualStartTime\": null,\n    \"actualEndTime\": null,\n    \"status\": \"CANCELLED\",\n    \"lateCancellation\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "8. Error Case - Invalid Request (400 Bad Request)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lotId\": \"INVALID_LOT\",\n  \"vehicleType\": null,\n  \"licensePlate\": \"\",\n  \"customerId\": \"\",\n  \"plannedStartTime\": \"2026-11-29T11:00:00\",\n  \"plannedEndTime\": \"2026-11-29T09:00:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reservations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reservations"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "8. Error Case - Invalid Request (400 Bad Request)",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lotId\": \"INVALID_LOT\",\n  \"vehicleType\": null,\n  \"licensePlate\": \"\",\n  \"customerId\": \"\",\n  \"plannedStartTime\": \"2026-11-29T11:00:00\",\n  \"plannedEndTime\": \"2026-11-29T09:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservations"
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 12:19:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"status\": 400,\n    \"error\": \"Bad Request\",\n    \"message\": \"Validation failed\",\n    \"timestamp\": \"2026-11-28T19:19:26\",\n    \"errors\": [\n        {\n            \"field\": \"lotId\",\n            \"reason\": \"lotId must match pattern LOT-[A-Z0-9]{3,8}\"\n        },\n        {\n            \"field\": \"customerId\",\n            \"reason\": \"must not be blank\"\n        },\n        {\n            \"field\": \"vehicleType\",\n            \"reason\": \"must not be null\"\n        },\n        {\n            \"field\": \"licensePlate\",\n            \"reason\": \"must not be blank\"\n        }\n    ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "9. Error Case - Invoice Not Found (404 Not Found)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/invoices/RES-NON-EXISTENT",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "invoices",
+            "RES-NON-EXISTENT"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "9. Error Case - Invoice Not Found (404 Not Found)",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices/RES-NON-EXISTENT",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices",
+                "RES-NON-EXISTENT"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 28 Nov 2026 12:19:41 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"status\": 404,\n    \"error\": \"Not Found\",\n    \"message\": \"Invoice not found for reservationId: RES-NON-EXISTENT\",\n    \"timestamp\": \"2026-11-28T19:19:41\",\n    \"errors\": []\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "lotId",
+      "value": "LOT-JKT01",
+      "type": "string"
+    },
+    {
+      "key": "reservationId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

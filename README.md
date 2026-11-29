@@ -1,6 +1,6 @@
 ## How to Build & Run
 
-### 1. use Docker Compose (Direkomendasikan)
+### 1. use Docker Compose
 Make sure Docker is running, then run the following command from the project's root directory:
 ```bash
 docker compose up --build -d
@@ -41,7 +41,7 @@ docker compose run --rm parkease-api mvn test
 
 ---
 
-## Asumassumptions made about business rules
+## Assumption made about business rules
 
 ### 1. Perhitungan Batas Tengah Malam (23:59)
 * Perhitungan biaya parkir menerapkan grace period (bawaan 15 menit)

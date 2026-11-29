@@ -116,6 +116,7 @@ public class ReservationServiceImpl implements ReservationService{
 
         return slotRepository.findCandidateSlotsOrdered(lotId, vehicleType, SlotStatus.MAINTENANCE)
                 .stream()
+                //A slot may not have two PENDING or ACTIVE reservations with overlapping time windows ,
                 .filter(slot -> reservationRepository.findOverlappingReservations(
                         lotId,
                         slot.getSlotId(),
@@ -213,6 +214,7 @@ public class ReservationServiceImpl implements ReservationService{
             }
 
             ParkingSlot slot = getSlotOrThrow(reservation.getLotId(), reservation.getSlotId());
+            //A reservation can only be checked in within 30 minutes of plannedStartTime; otherwise it becomes NO_SHOW
             long minutesLate = Duration.between(reservation.getPlannedStartTime(), actualStartTime).toMinutes();
 
             if (minutesLate > CHECK_IN_GRACE_MINUTES) {
@@ -286,12 +288,13 @@ public class ReservationServiceImpl implements ReservationService{
         ReentrantLock lock = lockManager.getLock(reservation.getLotId());
         lock.lock();
         try {
+            // A reservation can only be cancelled if status is PENDING or ACTIVE
             if (!reservation.getStatus().canBeCancelled()) {
                 throw new InvalidReservationStateException(
                         "Reservation " + reservationId + " cannot be cancelled from status " + reservation.getStatus()
                 );
             }
-
+            //Cancellation within 30 minutes of plannedStartTime incurs a late-cancellation flag (set a boolean on the result)
             LocalDateTime now = LocalDateTime.now(clock);
             long minutesUntilStart = Duration.between(now, reservation.getPlannedStartTime()).toMinutes();
             boolean isLateCancellation = minutesUntilStart <= LATE_CANCELLATION_THRESHOLD_MINUTES;
@@ -336,7 +339,7 @@ public class ReservationServiceImpl implements ReservationService{
                         "Extended time window exceeds operating hours for lot " + reservation.getLotId()
                 );
             }
-
+            //Extending a reservation must verify no conflict exists with the new end time:
             List<Reservation> conflicts = reservationRepository.findOverlappingReservationsExcluding(
                     reservation.getLotId(),
                     reservation.getSlotId(),

@@ -84,6 +84,7 @@ public class BillingServiceImpl implements BillingService{
             RateCard rateCard,
             BigDecimal rawDiscount
     ) {
+        //Deduct gracePeriodMinutes from the total duration. If remaining duration <= 0, total charge is Rp 0
         long totalMinutes = Duration.between(start, end).toMinutes();
         long graceMinutes = rateCard.getGracePeriodMinutes();
         long billedMinutes = Math.max(0L, totalMinutes - graceMinutes);
@@ -98,9 +99,10 @@ public class BillingServiceImpl implements BillingService{
         }
 
         BigDecimal hourlyRate = rateCard.getHourlyRate();
+        //Apply hourlyRate per 30-minute block (i.e., half the hourly rate per block)
         BigDecimal blockRate = hourlyRate.divide(BigDecimal.valueOf(2), 4, ROUNDING);
         BigDecimal dailyCap = rateCard.getDailyCap().setScale(SCALE, ROUNDING);
-
+        // Sum all daily charges and surcharges to get baseAmount + overnightSurchargeApplied
         BigDecimal baseAmount = calculateDailyCappedBaseAmount(
                 start,
                 end,
@@ -108,7 +110,7 @@ public class BillingServiceImpl implements BillingService{
                 blockRate,
                 dailyCap
         );
-
+        //If the vehicle stays past midnight (00:00), apply overnightSurcharge once per midnight crossing:
         long midnightCrossings = Math.max(
                 0L,
                 ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate())
@@ -117,7 +119,7 @@ public class BillingServiceImpl implements BillingService{
         BigDecimal overnightApplied = rateCard.getOvernightSurcharge()
                 .multiply(BigDecimal.valueOf(midnightCrossings))
                 .setScale(SCALE, ROUNDING);
-
+        // totalAmount = baseAmount + overnightSurchargeApplied - discountAmount
         BigDecimal totalAmount = baseAmount
                 .add(overnightApplied)
                 .subtract(discount)
@@ -166,7 +168,10 @@ public class BillingServiceImpl implements BillingService{
 
             long billableDayMinutes = dayMinutes - deductedGrace;
             if (billableDayMinutes > 0L) {
+
+                //Bill in full 30-minute increments after the grace period. Round up any partial 30-minute block
                 long blocks = (billableDayMinutes + BLOCK_MINUTES - 1L) / BLOCK_MINUTES;
+                //Apply dailyCap per calendar day: if charges for a single calendar day exceed dailyCap, cap that day's charge:
                 BigDecimal rawDayCharge = blockRate
                         .multiply(BigDecimal.valueOf(blocks))
                         .setScale(SCALE, ROUNDING);

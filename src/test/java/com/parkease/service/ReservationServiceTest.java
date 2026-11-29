@@ -139,6 +139,7 @@ public class ReservationServiceTest {
         });
     }
 
+    //Successfully create a reservation and verify slot status changes to RESERVED:
     @Test
     void createReservation_shouldPickLowestFloorThenSlotIdAndMarkReserved() {
         ReservationRequest request = new ReservationRequest(
@@ -159,7 +160,7 @@ public class ReservationServiceTest {
         ParkingSlot slotA01 = slotRepository.findByLot_LotIdAndSlotId("LOT-JKT01", "A-01").orElseThrow();
         assertEquals(SlotStatus.RESERVED, slotA01.getStatus());
     }
-
+    //Attempt to double-book the same slot for an overlapping window — expect an exception:
     @Test
     void createReservation_overlappingWindowWhenSlotsFull_shouldThrowConflictException() {
         LocalDateTime start = LocalDateTime.of(2024, 3, 15, 9, 0);
@@ -230,7 +231,7 @@ public class ReservationServiceTest {
         assertEquals(threads, completed.get());
         assertEquals(1, maxConcurrent.get());
     }
-
+    //Check-in more than 30 minutes late — expect status to become NO_SHOW
     @Test
     void checkIn_moreThan30MinutesLate_shouldMarkNoShowAndReleaseSlot() {
         Reservation created = reservationService.createReservation(new ReservationRequest(
@@ -251,7 +252,7 @@ public class ReservationServiceTest {
         ParkingSlot slot = slotRepository.findByLot_LotIdAndSlotId("LOT-JKT01", created.getSlotId()).orElseThrow();
         assertEquals(SlotStatus.AVAILABLE, slot.getStatus());
     }
-
+    //Cancel a PENDING reservation — verify slot returns to AVAILABLE
     @Test
     void cancelReservation_pending_shouldReleaseSlotAndSetLateCancellationFlag() {
         Clock lateCancelClock = Clock.fixed(Instant.parse("2024-03-15T08:40:00Z"), ZoneOffset.UTC);
@@ -283,7 +284,7 @@ public class ReservationServiceTest {
         ParkingSlot slot = slotRepository.findByLot_LotIdAndSlotId("LOT-JKT01", created.getSlotId()).orElseThrow();
         assertEquals(SlotStatus.AVAILABLE, slot.getStatus());
     }
-
+    //Cancel a PENDING reservation — verify slot returns to AVAILABLE
     @Test
     void cancelReservation_moreThan30MinutesBeforeStart_shouldNotBeLateCancellation() {
         Reservation created = reservationService.createReservation(new ReservationRequest(
@@ -300,7 +301,7 @@ public class ReservationServiceTest {
         assertEquals(ReservationStatus.CANCELLED, cancelled.getStatus());
         assertFalse(cancelled.isLateCancellation());
     }
-
+    //Extend an active reservation into a window that is already booked by another customer — expect an exception
     @Test
     void extendReservation_intoWindowBookedByAnotherCustomer_shouldThrowException() {
         slotRepository.findByLot_LotIdAndSlotId("LOT-JKT01", "A-02").ifPresent(s -> {

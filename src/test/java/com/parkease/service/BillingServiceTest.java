@@ -26,7 +26,7 @@ public class BillingServiceTest {
         Clock fixedClock = Clock.fixed(Instant.parse("2024-03-16T10:00:00Z"), ZoneOffset.UTC);
         billingService = new BillingServiceImpl(fixedClock);
     }
-
+    //Standard billing with no cap, no overnight (Case A above)
     @Test
     void caseA_standardHourlyBillingCar_noCapNoOvernight() {
         RateCard carRate = buildRateCard(
@@ -36,7 +36,7 @@ public class BillingServiceTest {
                 "20000.00",
                 15
         );
-
+        //Case A — Standard hourly billing (CAR)
         LocalDateTime start = LocalDateTime.of(2024, 3, 15, 9, 0);
         LocalDateTime end = LocalDateTime.of(2024, 3, 15, 12, 45);
 
@@ -44,7 +44,7 @@ public class BillingServiceTest {
 
         assertEquals(new BigDecimal("17500.00"), total);
     }
-
+    //Multi-day stay with daily cap and overnight surcharge (Case B above)
     @Test
     void caseB_dailyCapAppliedTruck_singleMidnightCrossing() {
         RateCard truckRate = buildRateCard(
@@ -54,7 +54,7 @@ public class BillingServiceTest {
                 "30000.00",
                 15
         );
-
+        //Case B — Daily cap applied (TRUCK)
         LocalDateTime start = LocalDateTime.of(2024, 3, 15, 7, 0);
         LocalDateTime end = LocalDateTime.of(2024, 3, 16, 9, 0);
 
@@ -63,6 +63,7 @@ public class BillingServiceTest {
         assertEquals(new BigDecimal("270000.00"), total);
     }
 
+    //Stay fully within grace period results in Rp 0.00 charge (Case C above)
     @Test
     void caseC_gracePeriodCoversEntireStayMotorcycle_returnsZero() {
         RateCard motorcycleRate = buildRateCard(
@@ -72,7 +73,7 @@ public class BillingServiceTest {
                 "10000.00",
                 15
         );
-
+        //Case C — Grace period covers entire stay (MOTORCYCLE)
         LocalDateTime start = LocalDateTime.of(2024, 3, 15, 14, 0);
         LocalDateTime end = LocalDateTime.of(2024, 3, 15, 14, 12);
 
@@ -80,7 +81,7 @@ public class BillingServiceTest {
 
         assertEquals(new BigDecimal("0.00"), total);
     }
-
+    //Exactly on a 30-minute boundary — no rounding up should occur
     @Test
     void exactThirtyMinuteBoundaryAfterGracePeriod_doesNotRoundUpExtraBlock() {
         // Total durasi: 09:00 -> 10:15 = 75 menit. Grace 15 menit -> sisa 60 menit = tepat 2 blok 30 menit.
@@ -98,7 +99,7 @@ public class BillingServiceTest {
         // 2 blok * (5000 / 2 = 2500) = 5000.00
         assertEquals(new BigDecimal("5000.00"), billingService.calculateAmount(start, end, carRate));
     }
-
+    //Two midnight crossings (3-day stay) — surcharge applied twice
     @Test
     void multiNightStay_twoMidnightCrossings_appliesOvernightSurchargeTwice() {
         RateCard carRate = buildRateCard(
@@ -139,7 +140,6 @@ public class BillingServiceTest {
         assertNotNull(invoice.getGeneratedAt());
 
         // 2985 menit -> ceil(2985 / 30) = 100 blok * (10000 / 2 = 5000.00) = 500000.00 (jika dihitung total durasi)
-        // Sesuaikan angka ini jika BillingServiceImpl menghitung per hari kalender.
         BigDecimal expectedBase = new BigDecimal("500000.00");
         BigDecimal expectedOvernight = new BigDecimal("40000.00");
         assertEquals(0, expectedBase.compareTo(invoice.getBaseAmount()));
